@@ -1,0 +1,499 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}My Portfolio{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Custom styles for animations */
+        .section-hidden {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .section-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .progress-bar {
+            transition: width 1.5s ease-in-out;
+        }
+        .nav-active {
+            border-bottom: 2px solid #fef3c7;
+        }
+        
+        @keyframes blink {
+            from, to { border-color: transparent; }
+            50% { border-color: #4ade80; }
+        }
+        /* Terminal Section Styles */
+        #terminal {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(180deg, rgba(10, 15, 25, 0.95) 0%, rgba(17, 24, 39, 0.98) 100%);
+            z-index: 60;
+            padding: 1rem 0;
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            transition: transform 0.3s ease-in-out;
+        }
+
+        #terminal.minimized {
+            transform: translateY(calc(100% - 40px));
+        }
+
+        #terminal .container {
+            max-width: 5xl;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        #terminal .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid rgba(74, 222, 128, 0.2);
+        }
+
+        #terminal h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #86efac;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        #terminalToggle {
+            cursor: pointer;
+            padding: 0.5rem;
+            background: rgba(31, 41, 55, 0.7);
+            border-radius: 8px;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        #terminalToggle:hover {
+            background: rgba(31, 41, 55, 1);
+            transform: scale(1.1);
+        }
+
+        #terminalToggle i {
+            color: #86efac;
+        }
+
+        #terminalBox {
+            background: #0a0f19;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #d1d5db;
+            border: 1px solid rgba(74, 222, 128, 0.15);
+            transition: max-height 0.3s ease-in-out;
+        }
+
+        #terminalBox.minimized {
+            max-height: 40px;
+            overflow: hidden;
+        }
+
+        #terminalBox::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #terminalBox::-webkit-scrollbar-track {
+            background: #1f2937;
+            border-radius: 4px;
+        }
+
+        #terminalBox::-webkit-scrollbar-thumb {
+            background: #4ade80;
+            border-radius: 4px;
+        }
+
+        #terminalBox::-webkit-scrollbar-thumb:hover {
+            background: #22c55e;
+        }
+
+        #output {
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #e5e7eb;
+        }
+
+        #terminalBox .input-area {
+            display: flex;
+            align-items: center;
+            margin-top: 0.75rem;
+        }
+
+        #terminalBox .prompt {
+            color: #4ade80;
+            margin-right: 0.5rem;
+            font-weight: 500;
+        }
+
+        #commandInput {
+            background: transparent;
+            color: #e5e7eb;
+            flex: 1;
+            outline: none;
+            border: none;
+            font-family: inherit;
+            font-size: inherit;
+            caret-color: #4ade80;
+            border-right: 2px solid #4ade80;
+            animation: blink 1s step-end infinite;
+        }
+
+        body {
+            padding-bottom: 320px;
+        }
+
+        @media (max-width: 768px) {
+            #terminalBox {
+                max-height: 200px;
+                font-size: 0.9rem;
+            }
+
+            #terminal h2 {
+                font-size: 1.1rem;
+            }
+
+            body {
+                padding-bottom: 250px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 scroll-smooth">
+    <!-- Navbar -->
+    <nav class="fixed w-full bg-blue-700 text-white shadow-lg z-50 transition-all duration-300">
+        <div class="container mx-auto flex justify-between items-center p-4">
+            <h2 class="text-2xl font-bold tracking-tight">MyPortfolio</h2>
+            <div class="hidden lg:flex space-x-8">
+                <a href="{% url 'home' %}" class="hover:text-yellow-300 transition-colors duration-200 text-sm font-medium nav-link">Home</a>
+                <a href="{% url 'about' %}" class="hover:text-yellow-300 transition-colors duration-200 text-sm font-medium nav-link">About</a>
+                <a href="{% url 'projects' %}" class="hover:text-yellow-300 transition-colors duration-200 text-sm font-medium nav-link">Projects</a>
+                <a href="{% url 'skills' %}" class="hover:text-yellow-300 transition-colors duration-200 text-sm font-medium nav-link">Skills</a>
+                <a href="{% url 'contact' %}" class="hover:text-yellow-300 transition-colors duration-200 text-sm font-medium nav-link">Contact</a>
+            </div>
+            <button class="lg:hidden text-white" onclick="toggleMenu()">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+        </div>
+        <div id="mobile-menu" class="hidden lg:hidden bg-blue-700 text-white">
+            <ul class="flex flex-col space-y-4 p-4">
+                <li><a href="{% url 'home' %}" class="hover:text-yellow-300 nav-link">Home</a></li>
+                <li><a href="{% url 'about' %}" class="hover:text-yellow-300 nav-link">About</a></li>
+                <li><a href="{% url 'projects' %}" class="hover:text-yellow-300 nav-link">Projects</a></li>
+                <li><a href="{% url 'skills' %}" class="hover:text-yellow-300 nav-link">Skills</a></li>
+                <li><a href="{% url 'contact' %}" class="hover:text-yellow-300 nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+<main>
+    {% block content %}
+    {% endblock %}
+</main>
+
+<!-- Terminal Section -->
+<section id="terminal" class="section-hidden">
+    <div class="container mx-auto max-w-4xl px-4">
+        <div class="header">
+            <h2>Interactive Terminal</h2>
+            <span id="terminalToggle">
+                <i class="fas fa-minus"></i>
+            </span>
+        </div>
+        <div id="terminalBox" class="bg-black text-green-400 rounded-lg p-6 overflow-y-auto font-mono">
+            <div id="output"></div>
+            <div class="input-area">
+                <span class="prompt">ganesh@portfolio:~$</span>
+                <input id="commandInput" type="text" class="bg-black text-green-400 focus:outline-none flex-1" autofocus />
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Back to Top Button -->
+<button id="backToTop" class="fixed bottom-6 right-6 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition-opacity duration-300 opacity-0">
+    <i class="fas fa-arrow-up"></i>
+</button>
+
+<script>
+    // Mobile menu toggle
+    function toggleMenu() {
+        const menu = document.getElementById('mobile-menu');
+        menu.classList.toggle('hidden');
+    }
+
+    // Scroll animations for sections
+    const sections = document.querySelectorAll('.section-hidden');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('section-visible');
+                const progressBars = entry.target.querySelectorAll('.progress-bar');
+                progressBars.forEach(bar => {
+                    bar.style.width = bar.dataset.width;
+                });
+            }
+        });
+    }, { threshold: 0.1 });
+
+    sections.forEach(section => observer.observe(section));
+
+    // Back to top button
+    const backToTop = document.getElementById('backToTop');
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 300) {
+            backToTop.classList.remove('opacity-0');
+            backToTop.classList.add('opacity-100');
+        } else {
+            backToTop.classList.remove('opacity-100');
+            backToTop.classList.add('opacity-0');
+        }
+    });
+
+    backToTop.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Active nav link highlighting
+    const navLinks = document.querySelectorAll('.nav-link');
+    const updateActiveLink = () => {
+        const currentPath = window.location.pathname;
+        navLinks.forEach(link => {
+            link.classList.remove('nav-active');
+            if (link.getAttribute('href') === currentPath) {
+                link.classList.add('nav-active');
+            }
+        });
+    };
+
+    window.addEventListener('load', updateActiveLink);
+    window.addEventListener('scroll', updateActiveLink);
+
+    // Terminal Functionality
+    const terminal = document.getElementById('terminal');
+    const terminalBox = document.getElementById('terminalBox');
+    const terminalToggle = document.getElementById('terminalToggle');
+    const terminalInput = document.getElementById('commandInput');
+    const terminalOutput = document.getElementById('output');
+    let commandHistory = [];
+    let historyIndex = -1;
+
+    const routes = {
+        home: "{% url 'home' %}",
+        about: "{% url 'about' %}",
+        projects: "{% url 'projects' %}",
+        skills: "{% url 'skills' %}",
+        contact: "{% url 'contact' %}"
+    };
+
+    const terminalCommands = {
+        help: {
+            description: 'List all available commands',
+            execute: () => {
+                return `Available commands:\n${Object.keys(terminalCommands)
+                    .map(cmd => `  ${cmd} - ${terminalCommands[cmd].description}`)
+                    .join('\n')}\n\nExamples:\n  project 1\n  navigate contact\n  clear`;
+            }
+        },
+        about: {
+            description: 'Display information about me',
+            execute: () => "Hi! I am Ganesh Khatri, a Backend Developer specializing in Django, PHP, and Node.js."
+        },
+        projects: {
+            description: 'List all projects',
+            execute: () => {
+                const projectSection = document.querySelector('#projects');
+                if (!projectSection) {
+                    return "Projects section not found. Try 'navigate projects' to view projects.";
+                }
+                const projectElements = projectSection.querySelectorAll('.bg-gray-50');
+                if (projectElements.length === 0) return "No projects available.";
+                return Array.from(projectElements)
+                    .map((el, i) => `${i + 1}. ${el.querySelector('h3')?.textContent || 'Untitled Project'}`)
+                    .join('\n');
+            }
+        },
+        project: {
+            description: 'View specific project details (usage: project <number>)',
+            execute: (args) => {
+                const projectSection = document.querySelector('#projects');
+                if (!projectSection) {
+                    return "Projects section not found. Try 'navigate projects' to view projects.";
+                }
+                const index = parseInt(args[0]) - 1;
+                const projectElements = projectSection.querySelectorAll('.bg-gray-50');
+                if (isNaN(index) || index < 0 || index >= projectElements.length) {
+                    return "Invalid project number. Use 'projects' to list all projects.";
+                }
+                const project = projectElements[index];
+                const title = project.querySelector('h3')?.textContent || 'Untitled Project';
+                const description = project.querySelector('p')?.textContent || 'No description available';
+                const link = project.querySelector('a')?.href || 'No link available';
+                return `${title}\n${description}\nLink: ${link}`;
+            }
+        },
+        skills: {
+            description: 'List all skills',
+            execute: () => {
+                const skillSection = document.querySelector('#skills');
+                if (!skillSection) {
+                    return "Skills section not found. Try 'navigate skills' to view skills.";
+                }
+                const skillElements = skillSection.querySelectorAll('.mb-6');
+                if (skillElements.length === 0) return "No skills available.";
+                return Array.from(skillElements)
+                    .map(el => {
+                        const name = el.querySelector('.font-medium')?.textContent || 'Unknown Skill';
+                        const level = el.querySelector('.text-sm')?.textContent || 'Unknown Level';
+                        return `${name}: ${level}`;
+                    })
+                    .join('\n');
+            }
+        },
+        contact: {
+            description: 'Display contact information',
+            execute: () => {
+                const contactSection = document.querySelector('#contact');
+                if (!contactSection) {
+                    return "Contact section not found. Try 'navigate contact' to view contact details.";
+                }
+                const email = contactSection.querySelector('a[href^="mailto:"]')?.textContent || 'Not available';
+                const github = contactSection.querySelector('a[href*="github.com"]')?.textContent || 'Not available';
+                const linkedin = contactSection.querySelector('a[href*="linkedin.com"]')?.textContent || 'Not available';
+                return `Email: ${email}\nGitHub: ${github}\nLinkedIn: ${linkedin}`;
+            }
+        },
+        clear: {
+            description: 'Clear the terminal output',
+            execute: () => {
+                terminalOutput.innerHTML = '';
+                return '';
+            }
+        },
+        whoami: {
+            description: 'Display current user',
+            execute: () => 'You are interacting with Ganesh Khatri\'s portfolio terminal!'
+        },
+        date: {
+            description: 'Display current date and time',
+            execute: () => new Date().toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' })
+        },
+        navigate: {
+            description: 'Navigate to a page (usage: navigate <home|about|projects|skills|contact>)',
+            execute: (args) => {
+                const page = args[0]?.toLowerCase();
+                if (!page || !routes[page]) {
+                    return `Invalid page. Available pages: ${Object.keys(routes).join(', ')}`;
+                }
+                window.location.href = routes[page];
+                return `Navigating to ${page}...`;
+            }
+        }
+    };
+
+    function addOutput(text) {
+        if (!text) return;
+        const div = document.createElement('div');
+        div.className = 'terminal-line mb-1';
+        div.textContent = text;
+        terminalOutput.appendChild(div);
+        terminalOutput.scrollTop = terminalOutput.scrollHeight;
+    }
+
+    function getCommandSuggestions(input) {
+        const commands = Object.keys(terminalCommands);
+        return commands.filter(cmd => cmd.startsWith(input.toLowerCase()));
+    }
+
+    terminalToggle.addEventListener('click', () => {
+        terminal.classList.toggle('minimized');
+        terminalBox.classList.toggle('minimized');
+        terminalToggle.innerHTML = terminalBox.classList.contains('minimized') 
+            ? '<i class="fas fa-plus"></i>' 
+            : '<i class="fas fa-minus"></i>';
+        if (!terminalBox.classList.contains('minimized')) {
+            terminalInput.focus();
+        }
+    });
+
+    terminalInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            const input = terminalInput.value.trim();
+            if (!input) return;
+
+            commandHistory.unshift(input);
+            if (commandHistory.length > 50) commandHistory.pop(); // Limit history size
+            historyIndex = -1;
+
+            addOutput(`ganesh@portfolio:~$ ${input}`);
+
+            const [cmd, ...args] = input.split(/\s+/).filter(Boolean);
+            const command = terminalCommands[cmd.toLowerCase()];
+
+            if (command) {
+                try {
+                    const result = command.execute(args);
+                    if (result) addOutput(result);
+                } catch (err) {
+                    addOutput(`Error executing command: ${err.message}`);
+                }
+            } else {
+                const suggestions = getCommandSuggestions(cmd);
+                if (suggestions.length > 0) {
+                    addOutput(`Command not found: ${cmd}. Did you mean: ${suggestions.join(', ')}?`);
+                } else {
+                    addOutput(`Command not found: ${cmd}. Type 'help' for available commands.`);
+                }
+            }
+
+            terminalInput.value = '';
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (historyIndex + 1 < commandHistory.length) {
+                historyIndex++;
+                terminalInput.value = commandHistory[historyIndex];
+            }
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (historyIndex > -1) {
+                historyIndex--;
+                terminalInput.value = historyIndex === -1 ? '' : commandHistory[historyIndex];
+            }
+        } else if (e.key === 'Tab') {
+            e.preventDefault();
+            const input = terminalInput.value.trim();
+            const suggestions = getCommandSuggestions(input);
+            if (suggestions.length === 1) {
+                terminalInput.value = suggestions[0];
+            } else if (suggestions.length > 1) {
+                addOutput(`Suggestions: ${suggestions.join(', ')}`);
+            }
+        }
+    });
+
+    terminalBox.addEventListener('click', () => {
+        terminalInput.focus();
+    });
+
+    // Initialize terminal
+    window.addEventListener('load', () => {
+        addOutput('Welcome to Ganesh Khatri\'s Portfolio Terminal! Type "help" to see available commands.');
+        terminalInput.focus();
+    });
+</script>
+</body>
+</html>
